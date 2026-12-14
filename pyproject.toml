@@ -1,19 +1,22 @@
 [project]
-name = "image-filtering"
+name = "facematch"
 version = "0.1.0"
-description = "Add your description here"
+description = "Face matching and image filtering application"
 readme = "README.md"
-authors = [
-    { name = "Your Name", email = "you@example.com" }
-]
 requires-python = ">=3.13"
 dependencies = [
+    "fastapi",
+    "numpy",
     "onnxruntime>=1.32.0",
+    "opencv-python",
+    "pandas",
+    "pydantic",
+    "qdrant-client",
+    "requests",
+    "scikit-learn",
     "streamlit>=1.68.0",
+    "uvicorn",
 ]
-
-[project.scripts]
-image-filtering = "image_filtering:main"
 
 [build-system]
 requires = ["uv_build>=0.12.17,<0.13.0"]

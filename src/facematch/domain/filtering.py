@@ -17,7 +17,7 @@ from ..config import (
     YUNET_MODEL_PATH,
     FACENET_MODEL_PATH,
 )
-from ..client import client
+from ..infrastructure.qdrant import client
 
 
 class FilterByImage:

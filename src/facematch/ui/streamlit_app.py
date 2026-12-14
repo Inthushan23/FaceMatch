@@ -2,11 +2,13 @@ import streamlit as st
 import requests
 import os
 import shutil
+from pathlib import Path
 from typing import List
 
 
 API_BASE_URL = "http://localhost:8000/filter_faces"
-UPLOAD_ROOT = "uploaded_images"
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+UPLOAD_ROOT = str(PROJECT_ROOT / "data" / "uploads")
 os.makedirs(UPLOAD_ROOT, exist_ok=True)
 
 
@@ -116,7 +118,7 @@ col1, col2, col3 = st.columns([1, 1, 4])
 with col1:
     if st.button(
         "📁 Librairies",
-        use_container_width=True,
+        width="stretch",
         type="primary" if st.session_state.page == "dossiers" else "secondary",
     ):
         st.session_state.page = "dossiers"
@@ -126,7 +128,7 @@ with col1:
 with col2:
     if st.button(
         "Filtrage",
-        use_container_width=True,
+        width="stretch",
         type="primary" if st.session_state.page == "filtrage" else "secondary",
     ):
         st.session_state.page = "filtrage"
@@ -223,16 +225,12 @@ if st.session_state.page == "dossiers":
                     st.caption(f"{nb_images} image(s)")
 
                 with col2:
-                    if st.button(
-                        "Voir", key=f"view_{folder}", use_container_width=True
-                    ):
+                    if st.button("Voir", key=f"view_{folder}", width="stretch"):
                         st.session_state.consult_folder = folder
                         st.rerun()
 
                 with col3:
-                    if st.button(
-                        "Supprimer", key=f"delete_{folder}", use_container_width=True
-                    ):
+                    if st.button("Supprimer", key=f"delete_{folder}", width="stretch"):
                         # Appel à l'API pour supprimer le dossier
                         res = post("/delete_folder", params={"folder_name": folder})
 
@@ -261,7 +259,7 @@ if st.session_state.page == "dossiers":
 
             col_close, _ = st.columns([1, 5])
             with col_close:
-                if st.button("Fermer", use_container_width=True):
+                if st.button("Fermer", width="stretch"):
                     st.session_state.consult_folder = None
                     st.rerun()
 
@@ -273,13 +271,11 @@ if st.session_state.page == "dossiers":
                 cols = st.columns(5)
                 for idx, img in enumerate(images):
                     with cols[idx % 5]:
-                        st.image(
-                            img, caption=os.path.basename(img), use_container_width=True
-                        )
+                        st.image(img, caption=os.path.basename(img), width="stretch")
                         if st.button(
                             "Supprimer",
                             key=f"del_img_{idx}_{img}",
-                            use_container_width=True,
+                            width="stretch",
                         ):
                             # Appel API pour supprimer l'image
                             payload = {"folder_name": folder, "images": [img]}
@@ -361,14 +357,14 @@ elif st.session_state.page == "filtrage":
             cols = st.columns(5)
             for idx, ref in enumerate(uploaded_refs):
                 with cols[idx % 5]:
-                    st.image(ref, caption=ref.name, use_container_width=True)
+                    st.image(ref, caption=ref.name, width="stretch")
 
         st.markdown("---")
 
         # --- Lancement du filtrage ---
         st.markdown("### 4. Lancer le filtrage")
 
-        if st.button("Filtrer les images", type="primary", use_container_width=False):
+        if st.button("Filtrer les images", type="primary", width="content"):
             # Barre de progression
             progress_bar = st.progress(0)
             status_text = st.empty()
@@ -418,7 +414,7 @@ elif st.session_state.page == "filtrage":
                                 st.image(
                                     img_path,
                                     caption=os.path.basename(img_path),
-                                    use_container_width=True,
+                                    width="stretch",
                                 )
                             else:
                                 st.warning(
