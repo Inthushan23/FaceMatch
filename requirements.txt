@@ -1,6 +1,11 @@
-pandas 
 fastapi
-uvicorn
-qdrant-client
+numpy
+onnxruntime
 opencv-python
+pandas
+pydantic
+qdrant-client
+requests
 scikit-learn
+streamlit
+uvicorn
