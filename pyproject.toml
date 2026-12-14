@@ -1,0 +1,17 @@
+[project]
+name = "image-filtering"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Your Name", email = "you@example.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+image-filtering = "image_filtering:main"
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
