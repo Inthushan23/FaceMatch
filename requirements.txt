@@ -1,6 +1,7 @@
-pandas 
+pandas
 fastapi
 uvicorn
 qdrant-client
 opencv-python
 scikit-learn
+streamlit

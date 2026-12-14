@@ -7,7 +7,10 @@ authors = [
     { name = "Your Name", email = "you@example.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "onnxruntime>=1.32.0",
+    "streamlit>=1.68.0",
+]
 
 [project.scripts]
 image-filtering = "image_filtering:main"
@@ -15,3 +18,9 @@ image-filtering = "image_filtering:main"
 [build-system]
 requires = ["uv_build>=0.12.17,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.7",
+]

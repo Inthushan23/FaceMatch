@@ -12,3 +12,6 @@ wheels/
 *.onnx
 
 data/
+
+*.jpg
+*.png
