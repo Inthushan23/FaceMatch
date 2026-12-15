@@ -4,6 +4,7 @@ onnxruntime
 opencv-python
 pandas
 pydantic
+pytest
 qdrant-client
 requests
 scikit-learn

@@ -1,1 +1,0 @@
-"""FaceMatch application package."""
