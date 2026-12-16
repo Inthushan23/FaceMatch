@@ -5,10 +5,11 @@ import shutil
 from pathlib import Path
 from typing import List
 
-
 API_BASE_URL = "http://localhost:8000/filter_faces"
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 UPLOAD_ROOT = str(PROJECT_ROOT / "data" / "uploads")
+
 os.makedirs(UPLOAD_ROOT, exist_ok=True)
 
 

@@ -1,0 +1,27 @@
+name: FaceMatch Test
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+  steps:
+    - name: Checkout repo
+      uses: actions/checkout@v4
+
+    - name: Setup Python
+      uses: actions/setup-python@5
+      with:
+        python-version: "3.13"
+
+    - name: Install uv
+      run: pip install uv
+
+    - name: Install dependencies
+      run: uv sync --frozen
+
+    - name: Run tests
+      run: uv run pytest

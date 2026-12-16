@@ -10,14 +10,14 @@ from sklearn.cluster import AgglomerativeClustering
 from sklearn.preprocessing import normalize
 from qdrant_client import models
 
-from ..config import (
+from facematch.infrastructure.qdrant import client
+from facematch.config import (
     MAX_IMG_SIZE,
     VECTOR_DIM,
     MAX_WORKERS,
     YUNET_MODEL_PATH,
     FACENET_MODEL_PATH,
 )
-from ..infrastructure.qdrant import client
 
 
 class FilterByImage:
