@@ -23,6 +23,10 @@ data/
 *.jpeg
 *.png
 
+!tests/images/**/*.jpg
+!tests/images/**/*.jpeg
+!tests/images/**/*.png
+
 # Notebooks
 notebooks/
 
