@@ -1,5 +1,4 @@
 import os
-
 import pytest
 
 from src.facematch.domain.filtering import FilterByImage

@@ -1,7 +1,7 @@
 from typing import Dict
-from .filtering import FilterByImage
 
-from ..infrastructure.qdrant import client
+from .filtering import FilterByImage
+from facematch.infrastructure.qdrant import client
 
 
 class FolderManager:

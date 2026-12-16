@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
-from ..domain.folder_manager import FolderManager as fm, get_folder_manager
+
+from facematch.domain.folder_manager import FolderManager as fm, get_folder_manager
 from .schemas import MultiImages
 
 

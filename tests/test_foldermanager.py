@@ -1,5 +1,4 @@
 from unittest.mock import Mock
-
 import pytest
 
 from src.facematch.domain import folder_manager
