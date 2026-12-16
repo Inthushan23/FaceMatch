@@ -12,9 +12,6 @@ __pycache__/
 .venv/
 
 
-# Machine Learning models
-*.onnx
-
 # Data
 data/
 
@@ -22,6 +19,10 @@ data/
 *.jpg
 *.jpeg
 *.png
+
+!tests/images/**/*.jpg
+!tests/images/**/*.jpeg
+!tests/images/**/*.png
 
 # Notebooks
 notebooks/
