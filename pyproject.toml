@@ -11,6 +11,7 @@ dependencies = [
     "opencv-python",
     "pandas",
     "pydantic",
+    "pytest>=9.2.0",
     "qdrant-client",
     "requests",
     "scikit-learn",
@@ -27,3 +28,10 @@ dev = [
     "pre-commit>=4.7.0",
     "ruff>=0.17.7",
 ]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src", "tests"]
+namespaces = true
