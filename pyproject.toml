@@ -11,7 +11,6 @@ dependencies = [
     "opencv-python",
     "pandas",
     "pydantic",
-    "pytest>=9.2.0",
     "qdrant-client",
     "requests",
     "scikit-learn",
@@ -26,6 +25,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
 
