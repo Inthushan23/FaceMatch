@@ -2,21 +2,19 @@ import streamlit as st
 import requests
 import os
 import shutil
-from pathlib import Path
 from typing import List
 
-API_BASE_URL = "http://localhost:8000/filter_faces"
+from facematch.config import BACKEND_URL
+from facematch.ui.config import UPLOAD_ROOT
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-UPLOAD_ROOT = str(PROJECT_ROOT / "data" / "uploads")
 
 os.makedirs(UPLOAD_ROOT, exist_ok=True)
 
 
 def post(endpoint: str, json=None, params=None):
-    """Effectue une requête POST à l'API"""
+    """Send a POST request to the API."""
     try:
-        url = f"{API_BASE_URL}{endpoint}"
+        url = f"{BACKEND_URL}/filter_faces{endpoint}"
         r = requests.post(url, json=json, params=params)
         r.raise_for_status()
         return r.json()
@@ -27,7 +25,7 @@ def post(endpoint: str, json=None, params=None):
 
 
 def save_uploaded_files(files, folder: str) -> List[str]:
-    """Sauvegarde les fichiers uploadés et retourne leurs chemins"""
+    """Save uploaded files and return their paths."""
     base_path = os.path.join(UPLOAD_ROOT, folder)
     os.makedirs(base_path, exist_ok=True)
 
@@ -41,7 +39,7 @@ def save_uploaded_files(files, folder: str) -> List[str]:
 
 
 def get_existing_folders() -> List[str]:
-    """Récupère la liste des dossiers existants"""
+    """Get the list of existing folders."""
     if not os.path.exists(UPLOAD_ROOT):
         return []
 
@@ -54,7 +52,7 @@ def get_existing_folders() -> List[str]:
 
 
 def get_folder_images(folder_name: str) -> List[str]:
-    """Récupère les chemins des images d'un dossier"""
+    """Get the image paths for a folder."""
     folder_path = os.path.join(UPLOAD_ROOT, folder_name)
     if not os.path.exists(folder_path):
         return []
@@ -118,7 +116,7 @@ col1, col2, col3 = st.columns([1, 1, 4])
 
 with col1:
     if st.button(
-        "📁 Librairies",
+        "📁 Libraries",
         width="stretch",
         type="primary" if st.session_state.page == "dossiers" else "secondary",
     ):
@@ -128,7 +126,7 @@ with col1:
 
 with col2:
     if st.button(
-        "Filtrage",
+        "Filtering",
         width="stretch",
         type="primary" if st.session_state.page == "filtrage" else "secondary",
     ):
@@ -139,40 +137,40 @@ st.markdown("---")
 
 
 if st.session_state.page == "dossiers":
-    st.title("Gestion des dossiers images")
+    st.title("Image Folder Management")
 
-    st.markdown("### Créer ou alimenter un dossier")
+    st.markdown("### Create or add to a folder")
 
     col1, col2 = st.columns([2, 3])
 
     with col1:
         folder_name = st.text_input(
-            "Nom du dossier",
-            placeholder="Ex: personnes_reference",
-            help="Entrez le nom du dossier à créer ou alimenter",
+            "Folder name",
+            placeholder="Example: reference_people",
+            help="Enter the name of the folder to create or add to",
         )
 
     with col2:
         uploaded_files = st.file_uploader(
-            "Images à ajouter",
+            "Images to add",
             accept_multiple_files=True,
             type=["jpg", "jpeg", "png"],
             key=f"uploaded_files_{st.session_state.upload_key}",
-            help="Sélectionnez une ou plusieurs images",
+            help="Select one or more images",
         )
 
     if folder_name and uploaded_files:
-        if st.button("Ajouter les images", type="primary"):
-            # Barre de progression
+        if st.button("Add images", type="primary"):
+            # Progress bar
             progress_bar = st.progress(0)
             status_text = st.empty()
 
-            status_text.text(f"Sauvegarde de {len(uploaded_files)} image(s)...")
+            status_text.text(f"Saving {len(uploaded_files)} image(s)...")
             progress_bar.progress(25)
 
             image_paths = save_uploaded_files(uploaded_files, folder_name)
 
-            status_text.text("Création du dossier...")
+            status_text.text("Creating folder...")
             progress_bar.progress(50)
 
             folder_path = os.path.join(UPLOAD_ROOT, folder_name)
@@ -181,7 +179,7 @@ if st.session_state.page == "dossiers":
                 params={"folder_name": folder_name, "folder_path": folder_path},
             )
 
-            status_text.text("Ajout des images au dossier...")
+            status_text.text("Adding images to folder...")
             progress_bar.progress(75)
 
             payload = {"folder_name": folder_name, "images": image_paths}
@@ -192,29 +190,27 @@ if st.session_state.page == "dossiers":
             progress_bar.empty()
 
             if "error" in add_result:
-                st.error(f"Erreur: {add_result['error']}")
+                st.error(f"Error: {add_result['error']}")
             elif add_result.get("add_images") == "True":
                 st.success(
-                    f"{len(image_paths)} image(s) ajoutée(s) au dossier '{folder_name}'"
+                    f"{len(image_paths)} image(s) added to folder '{folder_name}'"
                 )
 
                 st.session_state.upload_key += 1
                 st.rerun()
             else:
-                st.warning("L'ajout des images a échoué")
+                st.warning("Failed to add images")
 
     st.markdown("---")
 
-    st.markdown("### Dossiers existants")
+    st.markdown("### Existing folders")
 
     folders = get_existing_folders()
 
     if not folders:
-        st.info(
-            "Aucun dossier créé pour le moment. Commencez par en créer un ci-dessus."
-        )
+        st.info("No folders have been created yet. Start by creating one above.")
     else:
-        st.caption(f"{len(folders)} dossier(s) disponible(s)")
+        st.caption(f"{len(folders)} folder(s) available")
 
         for folder in folders:
             with st.container(border=True):
@@ -226,13 +222,13 @@ if st.session_state.page == "dossiers":
                     st.caption(f"{nb_images} image(s)")
 
                 with col2:
-                    if st.button("Voir", key=f"view_{folder}", width="stretch"):
+                    if st.button("View", key=f"view_{folder}", width="stretch"):
                         st.session_state.consult_folder = folder
                         st.rerun()
 
                 with col3:
-                    if st.button("Supprimer", key=f"delete_{folder}", width="stretch"):
-                        # Appel à l'API pour supprimer le dossier
+                    if st.button("Delete", key=f"delete_{folder}", width="stretch"):
+                        # Call the API to delete the folder
                         res = post("/delete_folder", params={"folder_name": folder})
 
                         folder_path = os.path.join(UPLOAD_ROOT, folder)
@@ -242,25 +238,25 @@ if st.session_state.page == "dossiers":
 
                             if "error" in res:
                                 st.warning(
-                                    f"API: {res['error']} (dossier physique supprimé)"
+                                    f"API: {res['error']} (physical folder deleted)"
                                 )
                             elif res.get("delete_folder") == "True":
-                                st.success(f"Dossier '{folder}' supprimé")
+                                st.success(f"Folder '{folder}' deleted")
                             else:
-                                st.info("Dossier physique supprimé")
+                                st.info("Physical folder deleted")
 
                             st.rerun()
                         except Exception as e:
-                            st.error(f"Erreur lors de la suppression: {str(e)}")
+                            st.error(f"Error during deletion: {str(e)}")
 
         if st.session_state.consult_folder:
             st.markdown("---")
             folder = st.session_state.consult_folder
-            st.markdown(f"### Contenu du dossier: **{folder}**")
+            st.markdown(f"### Folder contents: **{folder}**")
 
             col_close, _ = st.columns([1, 5])
             with col_close:
-                if st.button("Fermer", width="stretch"):
+                if st.button("Close", width="stretch"):
                     st.session_state.consult_folder = None
                     st.rerun()
 
@@ -274,61 +270,58 @@ if st.session_state.page == "dossiers":
                     with cols[idx % 5]:
                         st.image(img, caption=os.path.basename(img), width="stretch")
                         if st.button(
-                            "Supprimer",
+                            "Delete",
                             key=f"del_img_{idx}_{img}",
                             width="stretch",
                         ):
-                            # Appel API pour supprimer l'image
+                            # Call the API to delete the image
                             payload = {"folder_name": folder, "images": [img]}
                             res = post("/remove_images", json=payload)
 
-                            # Suppression physique de l'image
+                            # Delete the image physically
                             try:
                                 if os.path.exists(img):
                                     os.remove(img)
-                                st.success("Image supprimée")
+                                st.success("Image deleted")
                                 st.rerun()
                             except Exception as e:
-                                st.error(f"Erreur: {str(e)}")
+                                st.error(f"Error: {str(e)}")
             else:
-                st.info("Aucune image dans ce dossier")
+                st.info("No images in this folder")
 
-# ============================
-# PAGE 2: Filtrage
-# ============================
 
 elif st.session_state.page == "filtrage":
-    st.title("Filtrage des images")
-    st.markdown("Filtrez un dossier d'images en utilisant des images de référence")
+    st.title("Image Filtering")
+    st.markdown("Filter an image folder using reference images")
 
     folders = get_existing_folders()
 
     if not folders:
         st.warning(
-            "Aucun dossier image disponible. Créez-en un d'abord dans la page 'Librairies'."
+            "No image folders are available. Create one first in the 'Libraries' page."
         )
         st.stop()
 
-    # --- Sélection du dossier ---
-    st.markdown("### 1. Choisir le dossier à filtrer")
+    # --- Folder selection ---
+    st.markdown("### 1. Choose the folder to filter")
 
     col1, col2 = st.columns([2, 3])
 
     with col1:
         selected_folder = st.selectbox(
-            "Dossier source",
+            "Source folder",
             options=folders,
-            help="Sélectionnez le dossier contenant les images à filtrer",
+            help="Select the folder containing the images to filter",
         )
 
     with col2:
         nb_images = len(get_folder_images(selected_folder))
-        st.metric("Images dans le dossier", nb_images)
+        st.metric("Images in folder", nb_images)
 
     st.markdown("---")
 
     # --- Mode de filtrage ---
-    st.markdown("### 2. Choisir le mode de filtrage")
+    st.markdown("### 2. Choose the filtering mode")
 
     mode = st.radio(
         "Mode",
@@ -339,22 +332,22 @@ elif st.session_state.page == "filtrage":
 
     st.markdown("---")
 
-    # --- Upload des références ---
-    st.markdown("### 3. Uploader les images de référence")
+    # --- Reference upload ---
+    st.markdown("### 3. Upload reference images")
 
     uploaded_refs = st.file_uploader(
-        "Images de référence",
+        "Reference images",
         accept_multiple_files=True,
         type=["jpg", "jpeg", "png"],
-        help="Sélectionnez les images contenant les personnes à rechercher",
+        help="Select images containing the people to search for",
         key="ref_uploader",
     )
 
     if uploaded_refs:
-        st.success(f"{len(uploaded_refs)} image(s) de référence chargée(s)")
+        st.success(f"{len(uploaded_refs)} reference image(s) loaded")
 
-        # Aperçu des références
-        with st.expander("Aperçu des images de référence"):
+        # Reference preview
+        with st.expander("Reference image preview"):
             cols = st.columns(5)
             for idx, ref in enumerate(uploaded_refs):
                 with cols[idx % 5]:
@@ -363,51 +356,49 @@ elif st.session_state.page == "filtrage":
         st.markdown("---")
 
         # --- Lancement du filtrage ---
-        st.markdown("### 4. Lancer le filtrage")
+        st.markdown("### 4. Start filtering")
 
-        if st.button("Filtrer les images", type="primary", width="content"):
-            # Barre de progression
+        if st.button("Filter images", type="primary", width="content"):
+            # Progress bar
             progress_bar = st.progress(0)
             status_text = st.empty()
 
-            # Étape 1: Sauvegarde des références
-            status_text.text("Sauvegarde des images de référence...")
+            # Step 1: Save references
+            status_text.text("Saving reference images...")
             progress_bar.progress(20)
             ref_paths = save_uploaded_files(uploaded_refs, "_refs")
 
-            # Étape 2: Préparation du filtrage
-            status_text.text("Préparation du filtrage...")
+            # Step 2: Prepare filtering
+            status_text.text("Preparing filtering...")
             progress_bar.progress(40)
             payload = {"folder_name": selected_folder, "images": ref_paths}
 
-            # Étape 3: Filtrage
-            status_text.text("Filtrage en cours...")
+            # Step 3: Filtering
+            status_text.text("Filtering...")
             progress_bar.progress(60)
             endpoint = (
                 "/filter_intersection" if mode == "intersection" else "/filter_union"
             )
             result = post(endpoint, json=payload)
 
-            # Étape 4: Finalisation
+            # Step 4: Finalization
             progress_bar.progress(100)
             status_text.empty()
             progress_bar.empty()
 
-            # Afficher les résultats
+            # Show results
             st.markdown("---")
-            st.markdown("### Résultats du filtrage")
+            st.markdown("### Filtering results")
 
             if "error" in result:
-                st.error(f"Erreur lors du filtrage: {result['error']}")
+                st.error(f"Filtering error: {result['error']}")
             elif "Filter folder" in result:
                 filtered_images = result["Filter folder"]
 
                 if isinstance(filtered_images, list) and filtered_images:
-                    st.success(
-                        f"{len(filtered_images)} image(s) correspondante(s) trouvée(s)"
-                    )
+                    st.success(f"{len(filtered_images)} matching image(s) found")
 
-                    # Affichage des résultats
+                    # Show results
                     cols = st.columns(4)
                     for idx, img_path in enumerate(filtered_images):
                         with cols[idx % 4]:
@@ -419,18 +410,15 @@ elif st.session_state.page == "filtrage":
                                 )
                             else:
                                 st.warning(
-                                    f"Image introuvable: {os.path.basename(img_path)}"
+                                    f"Image not found: {os.path.basename(img_path)}"
                                 )
                 else:
-                    st.warning("Aucune image ne correspond aux critères de filtrage")
+                    st.warning("No images match the filtering criteria")
             else:
                 st.json(result)
 
-# ============================
-# Footer
-# ============================
 
 st.markdown("---")
 st.caption(
-    "Filter Faces Manager – Interface Streamlit pour la gestion et le filtrage d'images"
+    "Filter Faces Manager – Streamlit interface for image management and filtering"
 )

@@ -23,30 +23,15 @@ from facematch.config import (
 class FilterByImage:
     """Manage face-based filtering on an image dataset using InsightFace and Qdrant"""
 
-    def __init__(
-        self,
-        folder_name: str,
-        images_path: str,
-        det_model=YUNET_MODEL_PATH,
-        rec_model=FACENET_MODEL_PATH,
-        max_side=MAX_IMG_SIZE,
-        vec_dim=VECTOR_DIM,
-        max_workers=MAX_WORKERS,
-    ):
+    def __init__(self, folder_name: str, images_path: str):
         self.folder_name = folder_name
         self.col_name = f"faces_{self.folder_name}"
-        self.images_path = self._check_path(images_path)
+        self.images_path = self._check_directory(images_path)
 
-        self.client = client  # Qdrant
-        self.max_side = max_side
-        self.vec_dim = vec_dim
-        self.max_workers = max_workers
-        self.det_model = det_model
-        self.rec_model = rec_model
         self._thread_local = threading.local()
 
         self.ort_session = ort.InferenceSession(
-            rec_model, providers=["CPUExecutionProvider"]
+            FACENET_MODEL_PATH, providers=["CPUExecutionProvider"]
         )
         self.input_name = self.ort_session.get_inputs()[0].name
 
@@ -56,7 +41,7 @@ class FilterByImage:
         self._create_clusters()
         self._init_vector_store()
 
-        self.count_actions = 0
+        self.count_actions: int = 0
         self.reference_count = self._upload_ref_count()
 
     @property
@@ -93,7 +78,7 @@ class FilterByImage:
             return []
         img_padded = self._add_padding(img, 0.3)
         h, w = img_padded.shape[:2]
-        scale = self.max_side / max(h, w)
+        scale = MAX_IMG_SIZE / max(h, w)
         img_final = cv2.resize(img_padded, (int(w * scale), int(h * scale)))
         detector = self._get_detector(img_final.shape[1], img_final.shape[0])
         _, faces = detector.detect(img_final)
@@ -125,7 +110,7 @@ class FilterByImage:
 
         img_embed = faces_found[0][1]
 
-        return self.client.query_points(
+        return client.query_points(
             collection_name=self.col_name, query=img_embed.tolist(), limit=50
         )
 
@@ -218,7 +203,7 @@ class FilterByImage:
                 self._reset_clusters()
             else:
                 for _, emb in faces:
-                    res = self.client.query_points(
+                    res = client.query_points(
                         collection_name=self.col_name, query=emb.tolist(), limit=10
                     )
                     threshold = 0.6
@@ -235,7 +220,7 @@ class FilterByImage:
                         {"image": [path], "embeddings": [emb], "person_id": [pred]}
                     )
                     df = pd.concat([df, new_row], ignore_index=True)
-                    self.client.upsert(
+                    client.upsert(
                         collection_name=self.col_name,
                         points=[
                             models.PointStruct(
@@ -286,7 +271,7 @@ class FilterByImage:
             indices = df[df["image"] == path].index.tolist()
             if indices:
                 df = df.drop(index=indices)
-                self.client.delete(
+                client.delete(
                     collection_name=self.col_name,
                     points_selector=models.PointIdsList(points=indices),
                 )
@@ -311,12 +296,12 @@ class FilterByImage:
     def _init_vector_store(self):
         """Create or reset the Qdrant collection and upload vectors"""
 
-        if self.client.collection_exists(self.col_name):
-            self.client.delete_collection(self.col_name)
-        self.client.create_collection(
+        if client.collection_exists(self.col_name):
+            client.delete_collection(self.col_name)
+        client.create_collection(
             collection_name=self.col_name,
             vectors_config=models.VectorParams(
-                size=self.vec_dim, distance=models.Distance.COSINE, on_disk=True
+                size=VECTOR_DIM, distance=models.Distance.COSINE, on_disk=True
             ),
         )
 
@@ -330,7 +315,7 @@ class FilterByImage:
                 )
                 for idx, row in df.iterrows()
             ]
-            self.client.upsert(self.col_name, points=points)
+            client.upsert(self.col_name, points=points)
 
     def _upload_ref_count(self):
         """Compute a reference value used to decide when reclustering is required"""
@@ -362,7 +347,7 @@ class FilterByImage:
         """Manages the YuNet detector instance in a thread-isolated manner"""
         if not hasattr(self._thread_local, "detector"):
             self._thread_local.detector = cv2.FaceDetectorYN.create(
-                self.det_model, "", (w, h)
+                YUNET_MODEL_PATH, "", (w, h)
             )
         self._thread_local.detector.setInputSize((w, h))
         return self._thread_local.detector
@@ -414,7 +399,7 @@ class FilterByImage:
         """Initialize the internal dataframe by processing all images in the folder"""
         paths = self._get_images_path(self.images_path)
         data = defaultdict(list)
-        with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
             futures = [executor.submit(self._process_image, p) for p in paths]
             for f in as_completed(futures):
                 for p, emb in f.result():
@@ -423,7 +408,7 @@ class FilterByImage:
         self.dataframe = pd.DataFrame(data)
 
     @staticmethod
-    def _check_path(p):
+    def _check_directory(path):
         """
         Validate that the path is a director
         Args:
@@ -432,22 +417,22 @@ class FilterByImage:
         Returns:
             str: Validated directory path
         """
-        if not os.path.isdir(p):
-            raise NotADirectoryError(p)
-        return p
+        if not os.path.isdir(path):
+            raise NotADirectoryError(path)
+        return path
 
     @staticmethod
-    def _get_images_path(im_path):
+    def _get_images_path(img_dir):
         """
         Collect all image file paths inside a directory recursively
         Args:
-            im_path (str): Directory containing images
+            img_dir (str): Directory containing images
 
         Returns:
             list[str]: List of image file paths
         """
         paths = []
-        for r, _, fs in os.walk(im_path):
+        for r, _, fs in os.walk(img_dir):
             paths.extend(
                 [
                     os.path.join(r, f)
@@ -458,7 +443,7 @@ class FilterByImage:
         return paths
 
     @staticmethod
-    def _check_image_path(p):
+    def _check_image_path(path: str):
         """
         Validate that a given path points to a supported image file
 
@@ -468,6 +453,6 @@ class FilterByImage:
         Returns:
             str: Validated file path
         """
-        if not os.path.isfile(p):
-            raise FileNotFoundError(p)
-        return p
+        if not os.path.isfile(path):
+            raise FileNotFoundError(path)
+        return path
